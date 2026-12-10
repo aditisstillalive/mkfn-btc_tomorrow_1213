@@ -8,27 +8,30 @@ import { join } from "node:path";
 
 const LIMIT = 160;
 
-// Market snapshot, CoinGecko BTC/USD, taken 2026-12-10 06:38 UTC.
+// Market snapshot, CoinGecko BTC/USD, refreshed 2026-12-10 08:25 UTC (UTC daily closes before it).
 const SNAPSHOT = {
-  takenAt: "2026-12-10T06:38Z",
-  spot: 48_595,
+  takenAt: "2026-12-10T08:25Z",
+  spot: 48_257,
   dailyCloses: { "12-06": 43_042, "12-07": 46_403, "12-08": 47_418, "12-09": 47_300, "12-10": 50_425 },
 };
 
-// The catalyst: FOMC 2026-12-09 raised the range 25 bp to 4.00-4.25% and signalled more hikes in
-// 2027; BTC lost $50k within minutes and $273M of futures longs were liquidated.
+// Revision 2 (review): the rules name no settlement day, so "tomorrow" is the day after submission
+// (submitted Dec 10 -> the Dec 11 close). One exact close only, and a forward catalyst: November
+// CPI, Dec 10 08:30 ET (13:30 UTC), consensus 3.7% y/y headline. Mechanism: after the Dec 9 hike to
+// 4.00-4.25% with more pencilled in for 2027, a hot print adds hike odds, lifts real yields and
+// squeezes leveraged longs. The direction is computed from spot, not a second price level.
 const CALL = {
   date: "Dec 11, 2026",
-  close: 47_150,
-  line: 48_000,
-  side: "below" as "above" | "below",
-  catalyst: "the Fed's Dec 9 hike to 4.25% and its 2027 hike path keep forcing leveraged longs out",
+  close: 46_850,
+  catalyst: "today's November CPI, seen at 3.7%, prices another Fed hike and lifts real yields, flushing longs",
 };
 
 const usd = (n: number) => "$" + n.toLocaleString("en-US");
+const pctMove = (CALL.close / SNAPSHOT.spot - 1) * 100;
+const direction = `${pctMove < 0 ? "down" : "up"} ${Math.abs(pctMove).toFixed(1)}%`;
 
 function build(): string {
-  return `BTC/USD closes ${CALL.date} at ${usd(CALL.close)}, ${CALL.side} ${usd(CALL.line)}, as ${CALL.catalyst}.`;
+  return `BTC/USD closes ${CALL.date} at ${usd(CALL.close)}, ${direction}, as ${CALL.catalyst}.`;
 }
 
 function check(line: string): string {
@@ -37,13 +40,13 @@ function check(line: string): string {
   if (n < 1 || n > LIMIT) throw new Error(`call is ${n} chars; the gate allows 1-${LIMIT}`);
   if (!/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, 20\d\d/.test(t)) throw new Error("no dated close");
   if (!/closes .* at \$\d{1,3}(,\d{3})+/.test(t)) throw new Error("no exact close level");
-  if (!/(above|below) \$/.test(t)) throw new Error("no direction against a level");
-  if ((CALL.side === "below") !== (CALL.close < CALL.line)) throw new Error("close and direction disagree");
-  if (!/ as /.test(t)) throw new Error("no catalyst");
+  if ((t.match(/\$\d/g) ?? []).length !== 1) throw new Error("exactly one price level");
+  if (!/, (down|up) \d+\.\d%,/.test(t)) throw new Error("no direction");
+  if (!/ as .*CPI/.test(t)) throw new Error("no catalyst");
   return t;
 }
 
-const move = ((CALL.close / SNAPSHOT.spot - 1) * 100).toFixed(1);
+const move = pctMove.toFixed(1);
 const text = check(build());
 const outDir = process.env.OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
