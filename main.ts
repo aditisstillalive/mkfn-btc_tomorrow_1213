@@ -8,10 +8,11 @@ import { join } from "node:path";
 
 const LIMIT = 160;
 
-// Market snapshot, CoinGecko BTC/USD, refreshed 2026-12-10 08:25 UTC.
+// Market snapshot, CoinGecko BTC/USD, refreshed 2026-12-12 16:24 UTC (up 3.1% in 24 h; UTC daily
+// closes Dec 10 $46,900, Dec 11 $46,947; weekly open Dec 7 00:00 UTC $46,403).
 const SNAPSHOT = {
-  takenAt: "2026-12-10T08:25Z",
-  spot: 48_257,
+  takenAt: "2026-12-12T16:24Z",
+  spot: 48_202,
 };
 
 // Revision 2 (review): the rules name no settlement day, so "tomorrow" is the day after submission
@@ -21,10 +22,15 @@ const SNAPSHOT = {
 // squeezes leveraged longs. The direction is computed from spot, not a second price level.
 // Revision 3 (review): "lower"/"higher" before the level instead of a bare % move; the catalyst
 // names its own date so the line reads the same on the day it is judged.
+// Refresh 2026-12-12 (house bot: name the UTC daily close in the line): submitted Dec 12, so the
+// call is the Dec 13 UTC close. Dec 10's CPI printed in line at 3.7% (core 2.9% vs 2.8%), so the
+// earlier "tops consensus" no longer holds. Dec 13 is a Sunday: no data print, and CME crypto has
+// traded 24/7 since May 29, 2026 (no reopen gap). The dated event inside the day is the weekly
+// candle close, which the Dec 13 daily close is.
 const CALL = {
-  date: "Dec 11, 2026",
-  close: 46_850,
-  catalyst: "Dec 10's November CPI tops 3.7% consensus, pricing another Fed hike and lifting real yields to flush longs",
+  date: "Dec 13, 2026",
+  close: 47_300,
+  catalyst: "Sunday's weekly close fades Saturday's thin-liquidity bounce, capping it under the Fed's 2027 hike pledge",
 };
 
 const usd = (n: number) => "$" + n.toLocaleString("en-US");
