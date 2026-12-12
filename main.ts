@@ -8,12 +8,16 @@ import { join } from "node:path";
 
 const LIMIT = 160;
 
-// Market snapshot, CoinGecko BTC/USD, refreshed 2026-12-12 16:24 UTC (up 3.1% in 24 h; UTC daily
-// closes Dec 10 $46,900, Dec 11 $46,947; weekly open Dec 7 00:00 UTC $46,403).
+// Market snapshot, CoinGecko BTC/USD, refreshed 2026-12-12 18:24 UTC (UTC daily closes Dec 10
+// $46,900, Dec 11 $46,947; Dec 12 hourly high $48,090). 24 h volume $19.33bn at the snapshot vs
+// Dec 11's full-day $27.98bn (window ending 12-12 00:00 UTC): 31% less.
 const SNAPSHOT = {
-  takenAt: "2026-12-12T16:24Z",
-  spot: 48_202,
+  takenAt: "2026-12-12T18:24Z",
+  spot: 47_723,
+  volume24hBn: 19.33,
+  dec11VolumeBn: 27.98,
 };
+const volDrop = Math.round((1 - SNAPSHOT.volume24hBn / SNAPSHOT.dec11VolumeBn) * 100);
 
 // Revision 2 (review): the rules name no settlement day, so "tomorrow" is the day after submission
 // (submitted Dec 10 -> the Dec 11 close). One exact close only, and a forward catalyst: November
@@ -30,10 +34,14 @@ const SNAPSHOT = {
 // Revision (re-read brief, criteria 2 and 5): "thin-liquidity bounce" read as mood, so the line now
 // carries a flows figure: CoinGecko 24 h volume fell from $32.2bn (Dec 11 00:00 UTC) to $20.2bn at
 // the snapshot, 37% less, while price rose. The Fed clause names Dec 9's hike to 4.00-4.25%.
+// Revision 4 (review, 18:24Z): the line says "UTC"; the weekly close is no longer its own cause;
+// the volume figure is recomputed and anchored to Dec 11; the channel is weekly-close selling. The
+// level: a bounce on thin volume that stalls under $48,090 gives all of it back, so the close lands
+// just under the Dec 11 close ($46,947) it started from: $46,850, 1.8% under spot.
 const CALL = {
-  date: "Dec 13, 2026",
-  close: 47_300,
-  catalyst: "Sunday's weekly close fades Saturday's pop on 37% less volume, ceding control to Dec 9's Fed hike to 4.00-4.25%",
+  date: "Dec 13, 2026 UTC",
+  close: 46_850,
+  catalyst: `Dec 12's bounce on ${volDrop}% less volume than Dec 11 stalls, spurring weekly-close selling after Dec 9's Fed hike`,
 };
 
 const usd = (n: number) => "$" + n.toLocaleString("en-US");
@@ -47,7 +55,7 @@ function check(line: string): string {
   const t = line.trim();
   const n = [...t].length;
   if (n < 1 || n > LIMIT) throw new Error(`call is ${n} chars; the gate allows 1-${LIMIT}`);
-  if (!/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, 20\d\d/.test(t)) throw new Error("no dated close");
+  if (!/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, 20\d\d UTC /.test(t)) throw new Error("no dated UTC close");
   if (!/closes .* (lower|higher) at \$\d{1,3}(,\d{3})+ as /.test(t)) throw new Error("no direction + exact close level");
   if (!t.includes(` ${direction} at `)) throw new Error("direction disagrees with spot");
   if ((t.match(/\$\d/g) ?? []).length !== 1) throw new Error("exactly one price level");
