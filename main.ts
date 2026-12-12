@@ -27,10 +27,13 @@ const SNAPSHOT = {
 // earlier "tops consensus" no longer holds. Dec 13 is a Sunday: no data print, and CME crypto has
 // traded 24/7 since May 29, 2026 (no reopen gap). The dated event inside the day is the weekly
 // candle close, which the Dec 13 daily close is.
+// Revision (re-read brief, criteria 2 and 5): "thin-liquidity bounce" read as mood, so the line now
+// carries a flows figure: CoinGecko 24 h volume fell from $32.2bn (Dec 11 00:00 UTC) to $20.2bn at
+// the snapshot, 37% less, while price rose. The Fed clause names Dec 9's hike to 4.00-4.25%.
 const CALL = {
   date: "Dec 13, 2026",
   close: 47_300,
-  catalyst: "Sunday's weekly close fades Saturday's thin-liquidity bounce, capping it under the Fed's 2027 hike pledge",
+  catalyst: "Sunday's weekly close fades Saturday's pop on 37% less volume, ceding control to Dec 9's Fed hike to 4.00-4.25%",
 };
 
 const usd = (n: number) => "$" + n.toLocaleString("en-US");
